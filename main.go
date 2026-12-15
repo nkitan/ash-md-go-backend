@@ -1,62 +1,64 @@
 package main
 
 import (
-    "encoding/json"
-    "log"
-    "os"
+	"encoding/json"
+	"log"
+	"os"
 
-    "github.com/gin-gonic/gin"
-    "github.com/joho/godotenv"
-    "backend-go/models"
-    "backend-go/routes"
-    "backend-go/utils"
+	"backend-go/models"
+	"backend-go/routes"
+	"backend-go/utils"
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 )
 
 func main() {
-    // Load configuration
-    file, err := os.Open("config.json")
-    if err != nil {
-        log.Fatal("Error opening config file", err)
-    }
-    defer file.Close()
-    var config utils.Config
-    
-    if err := json.NewDecoder(file).Decode(&config); err != nil {
-        log.Fatal("Error decoding config file", err)
-    }
+	// Load configuration
+	file, err := os.Open("config.json")
+	if err != nil {
+		log.Fatal("Error opening config file", err)
+	}
+	defer file.Close()
+	var config utils.Config
 
-    if err := godotenv.Load(); err != nil {
-        log.Fatal("Error loading .env file")
-    }
+	if err := json.NewDecoder(file).Decode(&config); err != nil {
+		log.Fatal("Error decoding config file", err)
+	}
 
-    // Connect to database
-    utils.ConnectDatabase(config)
+	if err := godotenv.Load(); err != nil {
+		log.Fatal("Error loading .env file")
+	}
 
-    // Initialize Firebase
-    utils.InitFirebase()
+	// Connect to database
+	utils.ConnectDatabase(config)
 
-    // Initialize AWS
-    utils.InitAWS()
+	// Initialize Firebase
+	utils.InitFirebase()
 
-    // Migrate database
-    models.UsersMigrate(utils.DB)
-    models.BlogsMigrate(utils.DB)
-    models.CommentsMigrate(utils.DB)
-    models.NotificationsMigrate(utils.DB)
+	// Initialize AWS
+	utils.InitAWS()
 
-    // Set up Gin router
-    router := gin.Default()
+	// Migrate database
+	models.UsersMigrate(utils.DB)
+	models.BlogsMigrate(utils.DB)
+	models.CommentsMigrate(utils.DB)
+	models.NotificationsMigrate(utils.DB)
 
-    // Define routes
-    routes.AuthRoutes(router)
-    routes.StorageRoutes(router)
-    routes.BlogRoutes(router)
+	// Set up Gin router
+	router := gin.Default()
 
-    port := os.Getenv("PORT")
-    if port == "" {
-        port = "3000"
-    }
+	// Define routes
+	routes.AuthRoutes(router)
+	routes.StorageRoutes(router)
+	routes.BlogRoutes(router)
 
-    // Run server
-    router.Run(":" + port)
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "3000"
+	}
+
+	// Run server
+	if err := router.Run(":" + port); err != nil {
+		log.Fatal("Error starting server: ", err)
+	}
 }
